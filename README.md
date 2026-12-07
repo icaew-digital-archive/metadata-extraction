@@ -48,6 +48,7 @@ The app opens automatically in your browser at `http://localhost:8501`.
 | **Subject classification** | Classify documents against the topic hierarchy defined in the active profile (enabled by default; disable to leave the Subject field empty) |
 | **Pages from start / end** | Restrict extraction to the opening and/or closing pages of each document; set both to 0 to process the full document |
 | **Context prompt** | Optional background text to help the model identify subjects — for example, the collection, event, or location the documents belong to |
+| **Use file names as context** | Give the model each file's original name (on by default); see [Notes on behaviour](#notes-on-behaviour) |
 | **JSON / CSV save paths** | Save output files directly to disk; leave blank to use only the download buttons |
 
 ### Results and downloads
@@ -138,6 +139,9 @@ python main.py --folder ./my-documents --first 5 --last 3 -j output.json
 
 # Disable subject classification
 python main.py --folder ./my-documents --no-subjects -j output.json
+
+# Don't give the model the files' original names as context
+python main.py --folder ./my-documents --no-filename-context -j output.json
 
 # Use a different OpenAI model (default: gpt-6.2-sol, set in config.py)
 python main.py --folder ./my-documents -j output.json --model gpt-6.2-astra
@@ -346,6 +350,7 @@ Key files:
 - `json_to_csv_converter.py` — JSON to CSV conversion
 - `pipeline.py` — Runs local preparation one document at a time and OpenAI calls in parallel
 - `media.py` — Links subtitle files to their videos so videos are described from their subtitles
+- `filenames.py` — Finds each document's original file name and builds the note that gives it to the model
 - `download_preservica_assets.py` — Preservica asset download
 - `preservica_writer.py` — Writes extracted metadata back to Preservica (DC, ICAEW, XIP)
 - `profiles/icaew.yaml` — ICAEW digital archive extraction profile
@@ -357,6 +362,7 @@ Key files:
 - The OpenAI model defaults to `gpt-6.2-sol` (`DEFAULT_MODEL` in `config.py`). It can be changed per run with `--model` or in the web UI sidebar, and the model used is recorded in each JSON record.
 - `--workers N` (or "Documents at the same time" in the web UI sidebar) processes N documents at the same time (default 32, maximum 64), which is much faster for large batches. Set it to 1 to process one document at a time, which also prints the full metadata for each. Local preparation (checking each PDF and cutting it to the `--first`/`--last` page range) always runs one document at a time; only the OpenAI upload and model calls run in parallel, so CPU-heavy work never piles up. Use this instead of running several terminals: parallel runs in separate terminals writing to the same JSON file can lose records. Cost per document is the same; only the speed changes.
 - **Videos with subtitles:** when a Preservica video asset also holds a subtitle file (.srt/.vtt), the subtitles are used as the source, but the record describes the video: Format is the video's format (e.g. `mp4`), Type is `Moving Image`, and the AI is told to describe the video rather than a transcript. The whole transcript is always used (page limits don't apply). The download records the video's format in `media_mapping.json`, so the video file itself can be skipped: `--skip-video-with-subtitles` on `download_preservica_assets.py`, on by default in the wrapper (`--download-videos` to keep videos) and in the web UI. Locally, a subtitle file next to a video with the same name (`talk.srt` + `talk.mp4`) is handled the same way. Writing back to Preservica updates the video asset, because the subtitles belong to it.
+- **File names as context:** the model is told each document's original file name, because names sometimes hold information the document doesn't (a date, a reference number, an event). It is told to use the name only where it helps, to follow the content wherever the two disagree, to ignore names that are just codes (`scan0012`, `IMG_4410`), and never to copy the name into a field. For Preservica downloads saved under their asset reference, the download records each file's original name in `original_filenames.jsonl` next to the files, so the real name is still used; a file whose only name is an asset reference gets no note. Videos described from their subtitles use the video note, which already gives the video's file name. Turn it off with `--no-filename-context` (main script and wrapper) or the sidebar checkbox. A profile can replace the wording with a `filename_note` entry containing `{filename}`.
 - Each document is uploaded to OpenAI for extraction and deleted from OpenAI file storage straight afterwards.
 - The model is asked for JSON-only output; if the reply is not valid JSON it is retried once before the file is reported as failed.
 - The JSON output file is saved safely after every record, so an interrupted run never leaves it half-written. If an existing output file cannot be read, the tool stops with an error rather than replacing it.

@@ -65,9 +65,12 @@ video_source_note: >-
   {video_filename}). Describe the video itself, not the subtitle file or a transcript: write the
   Title and Description as for the video, use "Moving Image" for Type, "{video_format}" for Format
   and "Video" for icaew:ContentType. Start the Description with the kind of video, e.g. "Video from
-  ICAEW's Tax Faculty on..." or "Video interview with...". The filename may help identify the
-  subject, but prefer what the subtitles say, and only name speakers or events that the subtitles
-  or the filename make clear. Title: subtitles rarely state a title. If they do (e.g. a presenter announces the title of the talk or webinar), use it as printed, without brackets. Otherwise infer a title and always put it in square brackets: base it on the video's filename when the filename is meaningful, turning underscores into spaces and applying sentence case (e.g. "Alfred_Hitchcock_Extended_Interview.mp4" gives "[Alfred Hitchcock extended interview]"), and use the subtitles to confirm or correct it; if the filename is not meaningful (e.g. a code such as "VID_0042" or "final_v2"), base the title on what the subtitles show. Leave Relation empty ([]).
+  ICAEW's Tax Faculty on..." or "Video interview with...". Use the filename for anything the subtitles don't give: the subject, the event,
+  the people (only when the filename clearly names a person; firms are often named after people,
+  e.g. "Smith_Jones", and if a name could be either, don't name the person) and the date (e.g.
+  "2019-03-12_Budget_webinar.mp4": use it for Date and at the end of the title, following the title
+  rules). Where the subtitles contradict the filename, follow the subtitles and ignore the filename
+  on that point, and only name speakers or events that the subtitles or the filename make clear. Title: subtitles rarely state a title. If they do (e.g. a presenter announces the title of the talk or webinar), use it as printed, without brackets. Otherwise infer a title and always put it in square brackets: base it on the video's filename when the filename is meaningful, turning underscores into spaces and applying sentence case (e.g. "Alfred_Hitchcock_Extended_Interview.mp4" gives "[Alfred Hitchcock extended interview]") and dropping version and technical parts such as "final", "v2", "edit", "HD", "1080p" or "web"; any date goes after the brackets, not inside them (e.g. "2019-03-12_Budget_webinar_FINAL_v2.mp4" gives "[Budget webinar], 12th March 2019"), and use the subtitles to confirm or correct it; if the filename is not meaningful (e.g. a code such as "VID_0042" or "final_v2"), base the title on what the subtitles show. Leave Relation empty ([]).
 
 # Appended to every AI-written Description (added automatically if the model leaves it out)
 description_suffix: "(AI generated description)"
@@ -292,6 +295,7 @@ title_override: |
   - Single value only
   - Start from the title as it appears in the document, then apply the rules below
   - If the item has no title of its own (e.g. a photograph or other image), devise a title in square brackets using the formula "[<kind of image> of <main subject>]", in sentence case. The kind is one or two words (e.g. Photograph, Illustration, Portrait, Advertisement, Ledger page, Index page). Name only the main subject, in as few words as possible: no descriptive adjectives (colours, sizes, "close-up") and no secondary details (e.g. "[Photograph of calculator keys]", "[Photograph of the back of a picture frame]", "[Photograph of the Palace of Westminster]", "[Portrait of a man]")
+  - In a devised title, only the devised words go inside the square brackets; any part, section or issue number and any date follow outside them, in the usual order and separated by commas (e.g. "[Audit Quality Forum meeting], 13th March 2006", "[Admission of securities to listing], Section 1, December 1990", "[Budget webinar], 12th March 2019")
   - Do not include series or programme names in the title; record them in Relation instead (e.g. "Mixed messages: the state of the economy, Autumn 2013" becomes "Mixed messages, Autumn 2013" with Relation ["The State of the Economy"]; "Audit insights: banking, October 2013" becomes "Banking, October 2013" with Relation ["Audit Insights"]). If the title consists only of the series name with a date, issue or number, keep it as the title (e.g. "Quarterly briefing, March 2019", "The state of the economy, Autumn 2012")
   - Do not add the kind of document to the title (e.g. "Role profile", "Minutes", "Guide") unless it is printed as part of the title
   - A quoted title of another publication keeps its own capitalisation (e.g. 'Note to subscribers to "Admission of Securities to Listing", Amendment No. 1, May 1985')
@@ -326,6 +330,7 @@ title_override: |
     * "Mixed messages, Autumn 2013" (series name "The state of the economy" left out of the title and recorded in Relation)
     * "Quarterly briefing, March 2019" (title is only the series name, so it is kept)
     * "[Photograph of the Palace of Westminster]" (untitled image, so a descriptive title is devised in square brackets)
+    * "[Audit Quality Forum meeting], 13th March 2006" (devised title in brackets; the date follows outside them)
     * "Audit and Brexit: key questions for a consistent approach, part 4, 27th November 2018" (part number after the subtitle, lower case)
     * "IFRS 9 implementation, TECH 01/24, 15th January 2024" (series name "Technical release" left out of the title)
     * "A trustee perspective, 23rd July 2020" (comma before date — NOT a colon)

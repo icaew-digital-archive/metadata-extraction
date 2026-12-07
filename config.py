@@ -463,13 +463,22 @@ DEFAULT_VIDEO_SOURCE_NOTE = (
     "This document is the subtitle track of a video ({video_format} file; original filename: "
     "{video_filename}). Describe the video itself, not the subtitle file or a transcript: write the "
     "Title and Description as for the video, use \"Moving Image\" for Type and \"{video_format}\" for "
-    "Format. The filename may help identify the subject, but prefer what the subtitles say, and only "
-    "name speakers or events that the subtitles or the filename make clear. "
+    "Format. Use the filename for anything the subtitles don't give: the subject, the event, the "
+    "people (only when the filename clearly names a person; firms are often named after people, e.g. "
+    "\"Smith_Jones\", and if a name could be either, don't name the person) and the date (e.g. "
+    "\"2019-03-12_Budget_webinar.mp4\": use it for Date and at the end of the title, following the "
+    "title rules). Where the subtitles contradict the filename, follow the subtitles and ignore the "
+    "filename on that point, and only name speakers or events that the subtitles or the filename "
+    "make clear. "
     "Title: subtitles rarely state a title. If they do (e.g. a presenter announces the title of the "
     "talk or webinar), use it as printed, without brackets. Otherwise infer a title and always put it "
     "in square brackets: base it on the video's filename when the filename is meaningful, turning "
     "underscores into spaces and applying sentence case (e.g. \"Alfred_Hitchcock_Extended_Interview.mp4\" "
-    "gives \"[Alfred Hitchcock extended interview]\"), and use the subtitles to confirm or correct it; "
+    "gives \"[Alfred Hitchcock extended interview]\") and dropping version and technical parts such as "
+    "\"final\", \"v2\", \"edit\", \"HD\", \"1080p\" or \"web\"; any date goes after the brackets, not "
+    "inside them (e.g. \"2019-03-12_Budget_webinar_FINAL_v2.mp4\" gives \"[Budget webinar], 12th March "
+    "2019\"), and use the subtitles to confirm or "
+    "correct it; "
     "if the filename is not meaningful (e.g. a code such as \"VID_0042\" or \"final_v2\"), base the "
     "title on what the subtitles show. Leave Relation empty ([])."
 )
@@ -478,6 +487,33 @@ DEFAULT_VIDEO_SOURCE_NOTE = (
 def get_video_source_note(profile_path: str = None) -> str:
     """Template for the note sent when a document is a video's subtitle track."""
     return load_profile(profile_path).get("video_source_note") or DEFAULT_VIDEO_SOURCE_NOTE
+
+
+# Added to the request for every document whose original file name is known (see
+# filenames.py), unless turned off. {filename} is filled in. Profiles can replace it
+# with filename_note. Videos described from subtitles use the video note instead.
+DEFAULT_FILENAME_NOTE = (
+    "The original file name of this document is \"{filename}\". File names sometimes carry "
+    "information that is not in the document itself, such as a date, a reference number, a "
+    "person, an event, a place or a series. Use it where it helps to identify or describe the "
+    "item, for example to date an undated photograph, to name the event it shows, or to name the "
+    "person in a portrait (a portrait whose file name is a person's name, such as \"Jane_Smith.jpg\", "
+    "can be taken to show that person, so the title becomes \"[Portrait of Jane Smith]\"). Only treat "
+    "a file name as a person's name when it clearly is one: names of firms, companies, places or "
+    "events can look like personal names (e.g. a firm named after its founders, such as "
+    "\"Smith_Jones\"), and if a name could be either, don't name the person. "
+    "The document's content always takes precedence: where the file name contradicts the "
+    "content (a different date, title, name, number or subject), follow the content and ignore "
+    "the file name on that point. Ignore file names that are only codes, sequence numbers or "
+    "generic labels (e.g. \"scan0012\", \"IMG_4410\", \"final_v2\", \"document1\"). Do not copy the "
+    "file name itself into any field or mention it in the Description; a title based on it rather "
+    "than printed on the item follows the rules for titles the item does not state."
+)
+
+
+def get_filename_note(profile_path: str = None) -> str:
+    """Template for the note giving the model a document's original file name."""
+    return load_profile(profile_path).get("filename_note") or DEFAULT_FILENAME_NOTE
 
 
 def get_description_suffix(profile_path: str = None) -> str:

@@ -182,6 +182,12 @@ Examples:
     )
 
     parser.add_argument(
+        '--no-filename-context',
+        action='store_true',
+        help="Don't give the model each file's original name as context"
+    )
+
+    parser.add_argument(
         '--no-subjects',
         action='store_true',
         help='Disable subject classification (Subject field will always be empty)'
@@ -421,6 +427,9 @@ def main():
 
     if no_subjects:
         extract_cmd.append('--no-subjects')
+
+    if args.no_filename_context:
+        extract_cmd.append('--no-filename-context')
 
     if profile:
         extract_cmd.extend(['--profile', profile])

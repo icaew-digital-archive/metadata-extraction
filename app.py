@@ -30,7 +30,8 @@ from openai_client import strip_code_fences
 from json_metadata_writer import JSONMetadataWriter
 from json_to_csv_converter import JSONToCSVConverter
 from convert_documents import convert_directory, get_supported_formats, is_supported_format
-from config import list_profiles, MODEL_CHOICES, DEFAULT_MODEL, DEFAULT_WORKERS, MAX_WORKERS, get_video_source_note
+from config import list_profiles, MODEL_CHOICES, DEFAULT_MODEL, DEFAULT_WORKERS, MAX_WORKERS, get_filename_note, get_video_source_note
+from filenames import filename_source_note, load_filename_mapping, original_filename
 from preservica_writer import apply_record, create_client
 
 UPLOAD_TYPES = [ext.lstrip('.') for ext in get_supported_formats()]
@@ -240,6 +241,17 @@ with st.sidebar:
         value="",
         placeholder='e.g. "These are photographs of Chartered Accountant\'s Hall taken in 1987"',
         label_visibility="collapsed",
+    )
+    use_filename_context = st.checkbox(
+        "Use file names as context",
+        value=True,
+        help=(
+            "Tell the model each file's original name, which can hold information the document "
+            "doesn't, such as a date or an event. Where the name and the content disagree, the "
+            "content wins, and names that are only codes (e.g. \"scan0012\") are ignored. "
+            "For Preservica downloads, the original name is used even when files are saved "
+            "under their asset reference."
+        ),
     )
 
     st.divider()
@@ -663,7 +675,9 @@ if st.button(btn_label, type="primary", use_container_width=True, disabled=not p
     context_text = context_prompt.strip() or None
 
     video_note_template = get_video_source_note(selected_profile_path)
+    filename_note_template = get_filename_note(selected_profile_path) if use_filename_context else None
     _format_mappings: dict = {}
+    _filename_mappings: dict = {}
 
     def _prepare(pdf_path: str):
         """Local stage, one document at a time: check the PDF, cut it to the page range,
@@ -677,14 +691,22 @@ if st.button(btn_label, type="primary", use_container_width=True, disabled=not p
         else:
             fmt = detect_original_format(pdf_path, _format_mappings[folder])
         video = find_video_for_subtitles(pdf_path, fmt)
+        filename = None
+        if filename_note_template and not video:  # a video's note already gives its file name
+            if folder not in _filename_mappings:
+                _filename_mappings[folder] = load_filename_mapping(folder)
+            filename = original_filename(pdf_path, fmt, _filename_mappings[folder])
         # Subtitles are small: always use the whole transcript, ignoring page limits
         pages = (0, 0) if video else (first_pages, last_pages)
-        return extractor.prepare(pdf_path, *pages), fmt, video
+        return extractor.prepare(pdf_path, *pages), fmt, video, filename
 
     def _extract_one(pdf_path: str, job) -> dict:
         """OpenAI stage, several at a time. Runs in a worker thread, so no st.* calls here."""
-        prepared, fmt, video = job
-        note = video_source_note(video, video_note_template) if video else None
+        prepared, fmt, video, filename = job
+        if video:
+            note = video_source_note(video, video_note_template)
+        else:
+            note = filename_source_note(filename, filename_note_template)
         raw = extractor.extract(prepared, context_prompt=context_text, source_note=note)
         metadata = json.loads(strip_code_fences(raw))
         if video:

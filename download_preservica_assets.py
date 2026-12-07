@@ -53,6 +53,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 from pyPreservica import *
 from media import SUBTITLE_EXTENSIONS, VIDEO_EXTENSIONS, save_media_mapping
+from filenames import save_filename_mapping
 
 # Load credentials from this project's .env only
 # override=True: the .env values must win over the operating system's own USERNAME variable
@@ -149,6 +150,13 @@ def download_asset(client, asset_ref, download_folder, use_asset_ref=False, orig
                     logging.info(f"Downloading only original generation for asset {asset_ref} in Preservation representation")
                 for generation in generations:
                     bitstreams.extend(generation.bitstreams)
+
+        # Record each file's original name, so it can be given to the model as context
+        # even when the file is saved under its asset reference (see filenames.py)
+        names = {}
+        for b in bitstreams:
+            names.setdefault(get_download_path(download_folder, b, asset_ref, use_asset_ref).stem, b.filename)
+        save_filename_mapping(str(download_folder), names)
 
         videos = [b for b in bitstreams if Path(b.filename).suffix.lower() in VIDEO_EXTENSIONS]
         subtitles = [b for b in bitstreams if Path(b.filename).suffix.lower() in SUBTITLE_EXTENSIONS]
