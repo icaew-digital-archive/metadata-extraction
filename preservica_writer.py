@@ -29,9 +29,11 @@ XIP = 'http://preservica.com/XIP/v7.6'
 # ICAEW elements in the order c_add_metadata_from_csv.py writes them (CSV column order)
 ICAEW_FIELDS = ['icaew:ContentType', 'icaew:InternalReference', 'icaew:Notes', QA_FIELD]
 
-# Entered by people in Preservica, never by the AI: when an existing ICAEW
-# fragment is overwritten, the values already in Preservica are kept
-USER_FIELDS = ['icaew:InternalReference', 'icaew:Notes']
+# The only ICAEW fields the tool itself decides. When an existing ICAEW fragment
+# is overwritten, every other field already in Preservica (Access,
+# CompleteCollection, InternalReference, Notes, and any added later) is kept
+# with its existing value, so an overwrite can never remove access information.
+TOOL_FIELDS = ['icaew:ContentType', QA_FIELD]
 
 # Model output keys -> DC element names, in the order they are written
 DC_FIELDS = {
@@ -104,16 +106,19 @@ def build_icaew_xml(metadata: Dict[str, Any], model: Optional[str] = None) -> Op
 
 
 def existing_user_values(icaew_xml: Optional[str]) -> Dict[str, List[str]]:
-    """Return the USER_FIELDS values found in an existing ICAEW XML fragment."""
+    """Return the values of every field in an existing ICAEW XML fragment except TOOL_FIELDS."""
     if not icaew_xml:
         return {}
     root = ET.fromstring(icaew_xml)
-    values = {}
-    for key in USER_FIELDS:
-        found = [el.text.strip() for el in root.iter(f'{{{ICAEW}}}{key.split(":", 1)[1]}')
-                 if el.text and el.text.strip()]
-        if found:
-            values[key] = found
+    values: Dict[str, List[str]] = {}
+    for el in root.iter():
+        if el is root or not el.text or not el.text.strip():
+            continue
+        if not el.tag.startswith(f'{{{ICAEW}}}'):
+            continue
+        key = 'icaew:' + el.tag.split('}', 1)[1]
+        if key not in TOOL_FIELDS:
+            values.setdefault(key, []).append(el.text.strip())
     return values
 
 
@@ -127,8 +132,8 @@ def apply_record(client: EntityAPI, record: Dict[str, Any], descriptive: bool = 
         xip: Update the asset's XIP title and description from Title/Description
         overwrite: Replace existing DC/ICAEW fragments; when False, an asset that
             already has either is left unchanged (XIP is still updated if requested)
-            User-entered ICAEW fields (USER_FIELDS) already in Preservica are
-            always kept when the ICAEW fragment is replaced.
+            ICAEW fields other than TOOL_FIELDS (e.g. Access, Notes) already in
+            Preservica are always kept when the ICAEW fragment is replaced.
 
     Returns:
         Dict with keys: filename, asset_ref, status ('applied'|'skipped'|'error'), message
@@ -153,7 +158,7 @@ def apply_record(client: EntityAPI, record: Dict[str, Any], descriptive: bool = 
                 skipped.append('DC/ICAEW (existing metadata)')
             else:
                 if ICAEW in existing:
-                    # Keep user-entered fields (e.g. Notes) from the fragment being replaced
+                    # Keep every field the tool doesn't set (e.g. Access, Notes) from the fragment being replaced
                     kept = existing_user_values(client.metadata_for_entity(asset, ICAEW))
                     if kept:
                         metadata = {**metadata, **kept}
